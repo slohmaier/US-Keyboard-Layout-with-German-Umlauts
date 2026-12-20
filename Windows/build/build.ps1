@@ -1,22 +1,21 @@
-# Build the Windows tools for "US Keyboard Layout with German Umlauts".
+# Build the Windows tool for "US Keyboard Layout with German Umlauts".
 #
-# Compiles the AutoHotkey v2 scripts in ..\ into standalone exes. The scripts
-# are used AS-IS: the uiAccess + version-info compiler directives are injected
-# into a temporary copy, so the repository sources stay untouched.
+# Compiles the right-Alt/AltGr AutoHotkey v2 script into a standalone exe.
+# The script is used AS-IS: the uiAccess + version-info compiler directives are
+# injected into a temporary copy, so the repository source stays untouched.
 #
 # - Downloads Ahk2Exe into .tools\ if missing (never committed).
 # - Uses the installed AutoHotkey64.exe as the base interpreter.
-# - Output: output\US_German_Umlauts.exe and output\US_German_Umlauts_Alt.exe,
-#   UNSIGNED. Signing is a separate, deliberate step; no signing material lives
-#   in this repository.
+# - Output: output\US_German_Umlauts_Alt.exe, UNSIGNED.
+#   Signing is a separate, deliberate step; no signing material lives in this repo.
 #
-# The exes request uiAccess="true". Windows grants the token only when the exe
+# The exe requests uiAccess="true". Windows grants the token only when the exe
 # is signed and runs from %ProgramFiles% - which the installer takes care of.
 
 [CmdletBinding()]
 param(
-    [string]$AutoHotkeyDir = 'C:\Program Files\AutoHotkey\v2',
-    [string]$Version = '2.0.0'
+    [string]$AutoHotkeyDir = '',
+    [string]$Version = '2.0.1'
 )
 
 $ErrorActionPreference = 'Stop'
@@ -24,9 +23,20 @@ $Here    = Split-Path -Parent $MyInvocation.MyCommand.Path
 $WinDir  = Split-Path -Parent $Here
 $Tools   = Join-Path $Here '.tools\ahk2exe'
 $Ahk2Exe = Join-Path $Tools 'Ahk2Exe.exe'
-$Base    = Join-Path $AutoHotkeyDir 'AutoHotkey64.exe'
 $Output  = Join-Path $Here 'output'
 
+if (-not $AutoHotkeyDir) {
+    $candidates = @(
+        (Join-Path $env:LOCALAPPDATA 'Programs\AutoHotkey\v2'),
+        'C:\Program Files\AutoHotkey\v2'
+    )
+    $AutoHotkeyDir = $candidates | Where-Object { Test-Path -LiteralPath (Join-Path $_ 'AutoHotkey64.exe') } | Select-Object -First 1
+}
+if (-not $AutoHotkeyDir) {
+    throw 'Base interpreter not found (install AutoHotkey v2 or pass -AutoHotkeyDir).'
+}
+
+$Base = Join-Path $AutoHotkeyDir 'AutoHotkey64.exe'
 if (-not (Test-Path -LiteralPath $Base)) {
     throw "Base interpreter not found: $Base (install AutoHotkey v2 or pass -AutoHotkeyDir)."
 }
@@ -42,31 +52,22 @@ if (-not (Test-Path -LiteralPath $Ahk2Exe)) {
     Expand-Archive -Path $zip -DestinationPath $Tools -Force
 }
 
-$targets = @(
-    [pscustomobject]@{
-        Script       = 'US_German_Umlauts.ahk'
-        Out          = 'US_German_Umlauts.exe'
-        ManifestName = 'US German Umlauts'
-        Description  = 'US German Umlauts - German umlauts on a US keyboard (CapsLock scheme)'
-    },
-    [pscustomobject]@{
-        Script       = 'US_German_Umlauts Alt.ahk'
-        Out          = 'US_German_Umlauts_Alt.exe'
-        ManifestName = 'US German Umlauts Alt'
-        Description  = 'US German Umlauts Alt - German umlauts on a US keyboard (Alt scheme)'
-    }
-)
+$t = [pscustomobject]@{
+    Script       = 'US_German_Umlauts Alt.ahk'
+    Out          = 'US_German_Umlauts_Alt.exe'
+    ManifestName = 'US German Umlauts Alt'
+    Description  = 'US German Umlauts Alt - German umlauts on a US keyboard (AltGr scheme)'
+}
 
 New-Item -ItemType Directory -Force -Path $Output | Out-Null
 $staging = Join-Path $env:TEMP ("usgu-build-" + [guid]::NewGuid().ToString('N'))
 New-Item -ItemType Directory -Force -Path $staging | Out-Null
 
-foreach ($t in $targets) {
-    $srcPath = Join-Path $WinDir $t.Script
-    if (-not (Test-Path -LiteralPath $srcPath)) { throw "Source script not found: $srcPath" }
+$srcPath = Join-Path $WinDir $t.Script
+if (-not (Test-Path -LiteralPath $srcPath)) { throw "Source script not found: $srcPath" }
 
-    $directives = @"
-;@Ahk2Exe-UpdateManifest 0, $($t.ManifestName), , 1
+$directives = @"
+;@Ahk2Exe-UpdateManifest 0, $($t.ManifestName), $Version.0, 1
 ;@Ahk2Exe-SetName $($t.ManifestName)
 ;@Ahk2Exe-SetProductName US Keyboard Layout with German Umlauts
 ;@Ahk2Exe-SetDescription $($t.Description)
@@ -76,18 +77,17 @@ foreach ($t in $targets) {
 ;@Ahk2Exe-SetProductVersion $Version.0
 
 "@
-    $tempScript = Join-Path $staging $t.Script
-    $body = Get-Content -LiteralPath $srcPath -Raw -Encoding UTF8
-    Set-Content -LiteralPath $tempScript -Value ($directives + $body) -Encoding UTF8
+$tempScript = Join-Path $staging $t.Script
+$body = Get-Content -LiteralPath $srcPath -Raw -Encoding UTF8
+Set-Content -LiteralPath $tempScript -Value ($directives + $body) -Encoding UTF8
 
-    $outExe = Join-Path $Output $t.Out
-    Write-Host "==> Compiling $($t.Script) -> $outExe"
-    # Ahk2Exe is a GUI-subsystem exe: use Start-Process so we can wait on it and
-    # read a real exit code ($LASTEXITCODE is not set for GUI apps).
-    $argStr = "/in `"$tempScript`" /out `"$outExe`" /base `"$Base`" /silent verbose"
-    $proc = Start-Process -FilePath $Ahk2Exe -ArgumentList $argStr -Wait -PassThru -NoNewWindow
-    if ($proc.ExitCode -ne 0) { throw "Ahk2Exe failed for $($t.Script) (exit $($proc.ExitCode))." }
-}
+$outExe = Join-Path $Output $t.Out
+Write-Host "==> Compiling $($t.Script) -> $outExe"
+# Ahk2Exe is a GUI-subsystem exe: use Start-Process so we can wait on it and
+# read a real exit code ($LASTEXITCODE is not set for GUI apps).
+$argStr = "/in `"$tempScript`" /out `"$outExe`" /base `"$Base`" /silent verbose"
+$proc = Start-Process -FilePath $Ahk2Exe -ArgumentList $argStr -Wait -PassThru -NoNewWindow
+if ($proc.ExitCode -ne 0) { throw "Ahk2Exe failed for $($t.Script) (exit $($proc.ExitCode))." }
 
 Remove-Item -Recurse -Force $staging -ErrorAction SilentlyContinue
 

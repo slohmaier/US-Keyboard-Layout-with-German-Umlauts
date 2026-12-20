@@ -4,7 +4,7 @@ This file provides guidance to AI coding agents when working with code in this r
 
 ## Project Overview
 
-This project provides keyboard layout configurations for multiple operating systems to add German umlaut support to US keyboard layouts. The modifier key (CapsLock or Alt) combined with letter keys produces German special characters:
+This project provides keyboard layout configurations for multiple operating systems to add German umlaut support to US keyboard layouts. The modifier key (right Alt/AltGr on Windows; CapsLock or Alt on legacy/Linux/macOS) combined with letter keys produces German special characters:
 
 | Shortcut | Output |
 |----------|--------|
@@ -18,7 +18,7 @@ This project provides keyboard layout configurations for multiple operating syst
 
 ## Modifier by OS
 
-- **Windows:** CapsLock or Alt (both AutoHotkey v2; also shipped as signed exes)
+- **Windows:** right Alt/AltGr only (AutoHotkey v2 script; also shipped as signed uiAccess exe). Caps Lock must remain untouched because it is the NVDA/JAWS key.
 - **Linux X11:** CapsLock (Xmodmap, `Mode_switch`)
 - **Linux Wayland:** both Alt keys via XKB layout (`ISO_Level3_Shift`), leaving CapsLock free for Orca
 - **macOS:** CapsLock (via PCKeyboardHack) or Alt
@@ -26,23 +26,27 @@ This project provides keyboard layout configurations for multiple operating syst
 ## File Structure by OS
 
 ### Windows (`Windows/`)
-- `US_German_Umlauts.ahk` - AutoHotkey v2 script using CapsLock as modifier
-- `US_German_Umlauts Alt.ahk` - AutoHotkey v2 script using Alt as modifier (also includes Ctrl+M for Menu key, Ctrl+Alt+Shift+S for screenshot)
+- `US_German_Umlauts Alt.ahk` - AutoHotkey v2 script using right Alt/AltGr (`>!a/o/u/s/e` plus Shift variants); does not touch Caps Lock; also includes Ctrl+M for Menu key and Ctrl+Alt+Shift+S for screenshot
+- The old CapsLock-scheme `US_German_Umlauts.ahk` was removed in 2.0.1 because it disabled Caps Lock and broke NVDA/JAWS
 - `US_German_Umlauts.klc` - Microsoft Keyboard Layout Creator source file
 - `US_German_Umlauts.zip` - Compiled keyboard layout installer
-- `copy_to_startup.bat` - Copies a chosen script to the user's Startup folder
+- `copy_to_startup.bat` - Copies `US_German_Umlauts Alt.ahk` to the user's Startup folder
 - `build/` - Signed-executable tooling (see below)
 
 #### Signed executables (`Windows/build/`)
 
-`build/build.ps1` compiles the two `.ahk` scripts into standalone exes. The
-scripts are used **as-is** - the `uiAccess` + version-info Ahk2Exe directives
-are injected into a temporary copy, so the repository sources stay untouched.
-Output is unsigned in `build/output/`; signing is a separate step (no signing
-material lives in this repo). `build/installer/US_German_Umlauts.iss` is the
-Inno Setup script: it installs the chosen scheme into `%ProgramFiles%` (required
-for uiAccess) with an optional Startup autostart. Rebuild order: `build.ps1` ->
-sign exes -> ISCC -> sign installer.
+`build/build.ps1` compiles `US_German_Umlauts Alt.ahk` into
+`build/output/US_German_Umlauts_Alt.exe` (version 2.0.1.0). The script is used
+**as-is** - the `uiAccess` + version-info Ahk2Exe directives are injected into
+a temporary copy, so the repository source stays untouched. Output is unsigned
+in `build/output/`; signing is a separate step (no signing material lives in
+this repo). `build/installer/US_German_Umlauts.iss` is the Inno Setup script:
+it installs only the right-Alt/AltGr tool into `%ProgramFiles%` (required for
+uiAccess) with an optional Startup autostart, and removes the old 2.0
+CapsLock-scheme exe/shortcuts on upgrade. Rebuild order: `build.ps1` -> sign
+exe -> ISCC -> sign installer. Release 2.0.1 uses `gh release create 2.0.1`
+with the signed installer and standalone exe as assets (binaries are ignored by
+`.gitignore` and never committed).
 
 ### Linux (`Linux/`)
 - `install.sh` - Install script that detects Wayland vs X11 and installs the matching configuration
@@ -68,8 +72,10 @@ GNOME/Wayland resolves layout names through the system XKB rules in `/usr/share/
 
 ## Key Technical Notes
 
-- AutoHotkey v1 and v2 have different syntax - check file header for `#Requires AutoHotkey v2.0`
-- The AHK scripts use `GetKeyState("Shift", "P")` to detect Shift for capital umlauts
+- The AHK script requires AutoHotkey v2 (`#Requires AutoHotkey v2.0`)
+- `US_German_Umlauts Alt.ahk` uses right-Alt hotkeys (`>!a`, `>!o`, `>!u`, `>!s`, `>!e`) and explicit Shift variants (`>!+a`, etc.)
+- Never add `SetCapsLockState "AlwaysOff"`, a CapsLock hotkey scheme, or Caps Lock deactivation to the Windows scripts/installer; Caps Lock is the NVDA/JAWS key
+- `build/build.ps1` defaults to version `2.0.1`; bump the version in `build.ps1`, `installer/US_German_Umlauts.iss`, and docs together
 - Linux Xmodmap uses keycodes 26, 30, 32, 38, 39 for e, u, o, a, s respectively
 - Xmodmap only works under X11; under Wayland it has no effect
 - The Wayland XKB layout is based on `us(intl)` and maps both the left and right Alt (`<LALT>`, `<RALT>`) to `ISO_Level3_Shift` via `include "level3(ralt_switch)"` and `include "level3(lalt_switch)"`. Alt+Tab still works, but Alt + a/u/o/s/e now type umlauts instead of menu shortcuts.

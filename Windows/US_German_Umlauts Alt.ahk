@@ -1,40 +1,21 @@
 #Requires AutoHotkey v2.0
+#SingleInstance Force
 
-; Umlaut a (* = fire even with extra modifiers like Shift)
-*!a:: {
-    if GetKeyState("Shift", "P")
-        SendText "Ä"
-    else
-        SendText "ä"
-}
+; Right Alt (AltGr) + a/o/u/s/e = German umlauts/symbols
+; Caps Lock is intentionally left untouched (NVDA/JAWS key)
 
-; Umlaut u
-*!u:: {
-    if GetKeyState("Shift", "P")
-        SendText "Ü"
-    else
-        SendText "ü"
-}
+A_IconTip := "US German Umlauts - German umlauts (AltGr)"
 
-; Umlaut o
-*!o:: {
-    if GetKeyState("Shift", "P")
-        SendText "Ö"
-    else
-        SendText "ö"
-}
+>!a::SendText "ä"
+>!o::SendText "ö"
+>!u::SendText "ü"
+>!s::SendText "ß"
+>!e::SendText "€"
 
-; Further Symbols/Umlauts
-*!s:: {
-    if GetKeyState("Shift", "P")
-        SendText "ẞ"
-    else
-        SendText "ß"
-}
-*!e::SendText "€"
-
-; Example for opening tools:
-; CapsLock & c::Run "calc.exe"
+>!+a::SendText "Ä"
+>!+o::SendText "Ö"
+>!+u::SendText "Ü"
+>!+s::SendText "ẞ"
 
 ^m::Send "{AppsKey}"
 

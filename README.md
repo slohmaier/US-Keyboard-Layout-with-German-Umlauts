@@ -63,23 +63,26 @@ Note: Xmodmap only works under X11. Under Wayland it has no effect — use the X
  - Reboot
 
 #### Alternative b
- - Download and install AutoHotkey Version 1.x (v2 will work with different Syntax)
- - Copy the script file `*.ahk`
- - Right-click on the Start button and choose `Explore All Users`
- - Navigate to the Startup folder inside the Programs folder and paste the script file
- - The shortcut to the script should now be in the Startup folder
- - After reboot it should work, without reboot just Double-Click on the script file
+ - Download and install AutoHotkey v2
+ - Copy `Windows/US_German_Umlauts Alt.ahk` to your Startup folder or run `Windows/copy_to_startup.bat`
+ - The script uses right Alt (AltGr), does not touch Caps Lock, and also maps Ctrl+M to the Menu key and Ctrl+Alt+Shift+S to PrintScreen
+ - After reboot it should work, without reboot just double-click the script file
 
 #### Alternative c (recommended - signed executable, no AutoHotkey needed)
 
 Download and run the signed installer from the releases page:
 https://github.com/slohmaier/US-Keyboard-Layout-with-German-Umlauts/releases
 
-During setup you pick ONE scheme - CapsLock or Alt - and only that tool is
-installed. It goes into `%ProgramFiles%\USGermanUmlauts` and runs as assistive
-technology with uiAccess, so it can also type into elevated windows and UAC
-prompts. AutoHotkey is **not** required on the target machine. Autostart at
-login is enabled by default; uninstalling removes the tool and its autostart.
+Version 2.0.1 installs only the right-Alt/AltGr tool
+(`US_German_Umlauts_Alt.exe`) into `%ProgramFiles%\USGermanUmlauts`. It runs
+as assistive technology with uiAccess, so it can also type into elevated
+windows and UAC prompts. AutoHotkey is **not** required on the target machine.
+Autostart at login is enabled by default; uninstalling removes the tool and its
+autostart.
+
+Caps Lock is intentionally left untouched because it is the NVDA/JAWS key.
+Upgrading from 2.0 removes the old CapsLock-scheme executable and shortcuts.
+The standalone `US_German_Umlauts_Alt.exe` is also available as a release asset.
 
 
 ### macOS
